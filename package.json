@@ -4,13 +4,13 @@
   "private": true,
   "description": "",
   "scripts": {
-    "web": "pnpm --filter @chatapp/web dev",
-    "build:web": "pnpm --filter @chatapp/web build",
-    "build": "pnpm -r --workspace-root=false run build",
-    "dev": "pnpm -r --workspace-root=false run dev",
-    "lint": "pnpm -r --workspace-root=false run lint",
-    "format": "pnpm -r --workspace-root=false run format",
-    "test": "pnpm -r --workspace-root=false run test"
+    "web": "corepack pnpm --filter @chatapp/web dev",
+    "build:web": "corepack pnpm --filter @chatapp/web build",
+    "build": "corepack pnpm -r --workspace-root=false run build",
+    "dev": "corepack pnpm -r --workspace-root=false run dev",
+    "lint": "corepack pnpm -r --workspace-root=false run lint",
+    "format": "corepack pnpm -r --workspace-root=false run format",
+    "test": "corepack pnpm -r --workspace-root=false run test"
   },
   "keywords": [],
   "author": "",

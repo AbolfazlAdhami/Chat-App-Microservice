@@ -50,3 +50,5 @@ temp/
 .eslintcache
 .prettiercache
 
+
+apps/web/.next/
