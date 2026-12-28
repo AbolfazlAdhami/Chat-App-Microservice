@@ -1,268 +1,218 @@
-# ChatApp
+# ChatApp — گفت‌وگوی آنلاین
 
-A production-ready, microservices-based real-time chat application built with TypeScript and Node.js. This project implements an API Gateway pattern with event-driven architecture, featuring JWT authentication, multi-database persistence, and Redis caching.
+ChatApp یک برنامهٔ گفت‌وگوی آنلاین مبتنی بر معماری ریزسرویس است. کد سرور با TypeScript و Node.js نوشته شده و رابط وب با Next.js و TypeScript ساخته شده است. این پروژه شامل درگاه API، احراز هویت با JWT، ذخیره‌سازی جداگانه برای سرویس‌ها، ارتباط رویدادمحور با RabbitMQ و cache با Redis است.
 
-## Table of Contents
+## فهرست
 
-- [Architecture](#architecture)
-- [Services](#services)
-- [Technology Stack](#technology-stack)
-- [Prerequisites](#prerequisites)
-- [Getting Started](#getting-started)
-- [Configuration](#configuration)
-- [API Reference](#api-reference)
-- [Development](#development)
-- [Project Structure](#project-structure)
-- [Contributing](#contributing)
-- [License](#license)
+- [معماری](#معماری)
+- [سرویس‌ها](#سرویسها)
+- [فناوری‌ها](#فناوریها)
+- [پیش‌نیازها](#پیشنیازها)
+- [راه‌اندازی](#راهاندازی)
+- [تنظیمات](#تنظیمات)
+- [رابط کاربری](#رابط-کاربری)
+- [رابط برنامه‌نویسی](#رابط-برنامهنویسی)
+- [ساختار پوشه‌ها](#ساختار-پوشهها)
+- [فرمان‌های توسعه](#فرمانهای-توسعه)
+- [مشارکت](#مشارکت)
+- [مجوز](#مجوز)
 
-## Architecture
+## معماری
 
-The application follows a microservices architecture with the following key patterns:
+پروژه از الگوی ریزسرویس استفاده می‌کند:
 
-- **API Gateway Pattern**: All client requests flow through a single gateway service that handles authentication, request validation, and routing to internal services.
-- **Event-Driven Architecture**: Services communicate asynchronously through RabbitMQ for loose coupling and eventual consistency.
-- **Database per Service**: Each service manages its own database, promoting independence and scalability.
+- **درگاه API:** درخواست‌های کلاینت از درگاه عبور می‌کنند. درگاه توکن را بررسی می‌کند، ورودی‌ها را اعتبارسنجی می‌کند و درخواست را به سرویس مربوط می‌فرستد.
+- **ارتباط رویدادمحور:** سرویس‌ها برای انتشار رویدادهای غیرهم‌زمان از RabbitMQ استفاده می‌کنند. برای نمونه، سرویس احراز هویت پس از ثبت‌نام رویداد می‌فرستد و سرویس کاربران آن را دریافت می‌کند.
+- **پایگاه‌دادهٔ جدا برای هر سرویس:** هر سرویس داده‌های متعلق به خودش را نگه می‌دارد تا وابستگی سرویس‌ها کمتر باشد.
 
-**Request Flow**: Client requests hit the Gateway Service, which validates JWT tokens and forwards requests to the appropriate internal service (Auth, User, or Chat). Services communicate with each other through RabbitMQ events (e.g., user registration events are published by Auth Service and consumed by User Service to sync profile data).
+جریان معمول درخواست چنین است: کلاینت درخواست را به درگاه می‌فرستد؛ درگاه هویت و ورودی را بررسی می‌کند و درخواست را به سرویس احراز هویت، کاربران یا گفتگو می‌سپارد.
 
-## Services
+## سرویس‌ها
 
-### Gateway Service (Port 4000)
+### درگاه — پورت ۴۰۰۰
 
-The public-facing entry point for all API requests. Responsibilities include:
+نقطهٔ ورود عمومی برنامه است. بررسی JWT، مسیریابی درخواست‌ها، تبدیل درخواست و پاسخ و سرآیندهای امنیتی را انجام می‌دهد.
 
-- JWT token validation and user authentication
-- Request routing to internal services
-- Request/response transformation
-- Rate limiting and security headers (Helmet)
+### سرویس احراز هویت — پورت ۴۰۰۳
 
-### Auth Service (Port 4003)
+ثبت‌نام و ورود کاربران، هش‌کردن رمز عبور با bcrypt، صدور access token و refresh token، چرخش و لغو refresh token و انتشار رویداد ثبت کاربر را انجام می‌دهد.
 
-Manages user authentication and authorization:
+### سرویس کاربران — پورت ۴۰۰۱
 
-- User registration with password hashing (bcrypt)
-- Login with credential validation
-- JWT access token and refresh token generation
-- Token refresh with rotation
-- Token revocation
-- Publishes user registration events to RabbitMQ
+اطلاعات نمایهٔ کاربران و جست‌وجوی کاربران را مدیریت می‌کند و رویداد ثبت‌نام را از RabbitMQ دریافت می‌کند.
 
-### User Service (Port 4001)
+### سرویس گفتگو — پورت ۴۰۰۲
 
-Manages user profile data:
+ساخت و دریافت گفتگو، ارسال و دریافت پیام، صفحه‌بندی پیام‌ها و cache اطلاعات گفتگو را مدیریت می‌کند.
 
-- User profile retrieval
-- User search functionality
-- Consumes auth events to sync user data from registration
+## فناوری‌ها
 
-### Chat Service (Port 4002)
+| بخش | فناوری |
+| --- | --- |
+| محیط اجرا | Node.js 22 |
+| زبان | TypeScript و ماژول‌های ESM |
+| مدیریت بسته‌ها | pnpm 10 و workspace |
+| رابط وب | Next.js، React و TypeScript |
+| چارچوب سرور | Express 5 |
+| پایگاه‌دادهٔ احراز هویت | MySQL 8 |
+| پایگاه‌دادهٔ کاربران | PostgreSQL 16 |
+| پایگاه‌دادهٔ گفتگو | MongoDB 7 |
+| cache | Redis 7 |
+| صف پیام | RabbitMQ 3 |
+| ORM | Sequelize 6 |
+| اعتبارسنجی | Zod |
+| گزارش‌گیری | Pino |
+| اجرای زیرساخت | Docker و Docker Compose |
 
-Handles real-time messaging features:
+## پیش‌نیازها
 
-- Conversation creation and management
-- Message sending and retrieval
-- Redis caching for conversation data
-- Message pagination with cursor-based navigation
-
-## Technology Stack
-
-| Category              | Technology           |
-| --------------------- | -------------------- |
-| Runtime               | Node.js 22           |
-| Language              | TypeScript (ESM)     |
-| Package Manager       | pnpm 10 (workspaces) |
-| Web Framework         | Express 5            |
-| Auth Service Database | MySQL 8.0            |
-| User Service Database | PostgreSQL 16        |
-| Chat Service Database | MongoDB 7            |
-| Caching               | Redis 7              |
-| Message Broker        | RabbitMQ 3           |
-| ORM                   | Sequelize 6          |
-| Validation            | Zod                  |
-| Logging               | Pino                 |
-| Containerization      | Docker               |
-
-## Prerequisites
-
-- Node.js 22 or higher
-- pnpm 10 or higher
-- Docker and Docker Compose
+- Node.js نسخهٔ ۲۲ یا بالاتر
+- pnpm نسخهٔ ۱۰ یا بالاتر (یا Corepack همراه Node.js)
+- Docker و Docker Compose
 - Git
 
-## Getting Started
+## راه‌اندازی
 
-### 1. Clone the repository
+### ۱. نصب وابستگی‌ها
 
-```bash
-git clone https://github.com/fiston-user/chatapp-yt.git
-cd chatapp-yt
-```
-
-### 2. Install dependencies
+از مسیر ریشهٔ مخزن اجرا کنید:
 
 ```bash
-pnpm install
+corepack pnpm install
 ```
 
-### 3. Configure environment variables
-
-Create a `.env` file in the root directory based on the example:
+### ۲. تنظیم متغیرهای محیطی
 
 ```bash
 cp .env.example .env
 ```
 
-Update the environment variables as needed.
+مقادیر لازم را در فایل `.env` تنظیم کنید. برای اجرا، مقدارهای قوی و تصادفی برای `JWT_SECRET`، `JWT_REFRESH_SECRET` و `INTERNAL_API_TOKEN` بسازید. فایل `.env` محرمانه است و نباید در Git ثبت شود.
 
-### 4. Start infrastructure services
+### ۳. اجرای زیرساخت داده و پیام‌رسانی
 
 ```bash
 docker compose up -d rabbitmq redis mongo user-db auth-db
 ```
 
-### 5. Build the common package
+### ۴. ساخت بستهٔ مشترک
 
 ```bash
-pnpm --filter @chatapp/common build
+corepack pnpm --filter @chatapp/common build
 ```
 
-### 6. Start all services (development)
+### ۵. اجرای سرویس‌های سرور
+
+برای اجرای سرویس‌هایی که فرمان توسعه دارند:
 
 ```bash
-pnpm dev
+corepack pnpm dev
 ```
 
-Or start individual services:
+برای اجرای جداگانهٔ هر سرویس:
 
 ```bash
-pnpm --filter gateway-service dev
-pnpm --filter @chatapp/auth-service dev
-pnpm --filter @chatapp/user-service dev
-pnpm --filter chat-service dev
+corepack pnpm --filter gateway-service dev
+corepack pnpm --filter @chatapp/auth-service dev
+corepack pnpm --filter @chatapp/user-service dev
+corepack pnpm --filter chat-service dev
 ```
 
-### Running with Docker Compose (Production)
-
-To run the entire stack with Docker:
+برای اجرای کل سامانه با Docker Compose:
 
 ```bash
 docker compose up -d
 ```
 
-This will start all services and their dependencies with health checks and automatic restarts.
+## رابط کاربری
 
-## Configuration
+رابط وب در `apps/web` با Next.js و TypeScript پیاده‌سازی شده است. برای اجرای آن:
 
-### Environment Variables
+```bash
+corepack pnpm web
+```
 
-| Variable                 | Description                       | Default       |
-| ------------------------ | --------------------------------- | ------------- |
-| `NODE_ENV`               | Environment mode                  | `development` |
-| `GATEWAY_PORT`           | Gateway service port              | `4000`        |
-| `AUTH_SERVICE_PORT`      | Auth service port                 | `4003`        |
-| `USER_SERVICE_PORT`      | User service port                 | `4001`        |
-| `CHAT_SERVICE_PORT`      | Chat service port                 | `4002`        |
-| `JWT_SECRET`             | Secret for signing access tokens  | -             |
-| `JWT_EXPIRES_IN`         | Access token expiry               | `1d`          |
-| `JWT_REFRESH_SECRET`     | Secret for signing refresh tokens | -             |
-| `JWT_REFRESH_EXPIRES_IN` | Refresh token expiry              | `30d`         |
-| `INTERNAL_API_TOKEN`     | Token for inter-service auth      | -             |
-| `AUTH_DB_URL`            | MySQL connection URL              | -             |
-| `USER_DB_URL`            | PostgreSQL connection URL         | -             |
-| `MONGO_URL`              | MongoDB connection URL            | -             |
-| `REDIS_URL`              | Redis connection URL              | -             |
-| `RABBITMQ_URL`           | RabbitMQ connection URL           | -             |
+نشانی پیش‌فرض رابط `http://localhost:3000` است. در حالت معمول، مسیرهای `/api` از طریق rewrite در Next.js به درگاه روی `http://localhost:4000` فرستاده می‌شوند. در صورت نیاز می‌توان نشانی مقصد را با متغیر محیطی `API_INTERNAL_URL` تغییر داد.
 
-### Default Infrastructure Ports
+اگر access token با کلید `chatapp_access_token` در `localStorage` مرورگر وجود داشته باشد، رابط برای دریافت گفتگوها و پیام‌ها از API استفاده می‌کند؛ در غیر این صورت، رابط با داده‌های نمونه نمایش داده می‌شود. در حال حاضر به‌روزرسانی لحظه‌ای پیام‌ها از طریق WebSocket در رابط پیاده‌سازی نشده است.
 
-| Service             | Port  |
-| ------------------- | ----- |
-| RabbitMQ            | 5672  |
-| RabbitMQ Management | 15672 |
-| Redis               | 6379  |
-| MongoDB             | 27017 |
-| PostgreSQL          | 5432  |
-| MySQL               | 3306  |
+## تنظیمات
 
-## API Reference
+متغیرهای اصلی در فایل `.env` ریشه قرار می‌گیرند:
 
-### Authentication Endpoints
+| متغیر | کاربرد | مقدار پیش‌فرض یا توضیح |
+| --- | --- | --- |
+| `NODE_ENV` | محیط اجرای برنامه | `development` |
+| `GATEWAY_PORT` | پورت درگاه | `4000` |
+| `AUTH_SERVICE_PORT` | پورت احراز هویت | `4003` |
+| `USER_SERVICE_PORT` | پورت کاربران | `4001` |
+| `CHAT_SERVICE_PORT` | پورت گفتگو | `4002` |
+| `JWT_SECRET` | امضای access token | باید مقدار امن تنظیم شود |
+| `JWT_EXPIRES_IN` | زمان اعتبار access token | `1d` |
+| `JWT_REFRESH_SECRET` | امضای refresh token | باید مقدار امن تنظیم شود |
+| `JWT_REFRESH_EXPIRES_IN` | زمان اعتبار refresh token | `30d` |
+| `INTERNAL_API_TOKEN` | احراز هویت بین سرویس‌ها | باید مقدار امن تنظیم شود |
+| `AUTH_DB_URL` | نشانی MySQL | باید تنظیم شود |
+| `USER_DB_URL` | نشانی PostgreSQL | باید تنظیم شود |
+| `MONGO_URL` | نشانی MongoDB | باید تنظیم شود |
+| `REDIS_URL` | نشانی Redis | باید تنظیم شود |
+| `RABBITMQ_URL` | نشانی RabbitMQ | باید تنظیم شود |
+| `API_INTERNAL_URL` | مقصد rewrite رابط Next.js | `http://localhost:4000` |
 
-All authentication endpoints are accessed through the gateway service at `http://localhost:4000`.
+پورت‌های پیش‌فرض زیرساخت عبارت‌اند از RabbitMQ روی `5672`، پنل RabbitMQ روی `15672`، Redis روی `6379`، MongoDB روی `27017`، PostgreSQL روی `5432` و MySQL روی `3306`.
 
-#### Register User
+## رابط برنامه‌نویسی
+
+نشانی عمومی API به‌صورت پیش‌فرض `http://localhost:4000` است.
+
+### ثبت‌نام
 
 ```http
 POST /auth/register
 Content-Type: application/json
 
 {
-    "email": "user@example.com",
-    "displayName": "John Doe",
-    "password": "SecurePassword123!"
+  "email": "user@example.com",
+  "displayName": "نام کاربر",
+  "password": "SecurePassword123!"
 }
 ```
 
-**Response** (201 Created):
-
-```json
-{
-  "accessToken": "eyJhbGciOiJIUzI1NiIs...",
-  "refreshToken": "eyJhbGciOiJIUzI1NiIs...",
-  "user": {
-    "id": "uuid",
-    "email": "user@example.com",
-    "displayName": "John Doe",
-    "createdAt": "2024-01-01T00:00:00.000Z"
-  }
-}
-```
-
-#### Login
+### ورود
 
 ```http
 POST /auth/login
 Content-Type: application/json
 
 {
-    "email": "user@example.com",
-    "password": "SecurePassword123!"
+  "email": "user@example.com",
+  "password": "SecurePassword123!"
 }
 ```
 
-**Response** (200 OK):
-
-```json
-{
-  "accessToken": "eyJhbGciOiJIUzI1NiIs...",
-  "refreshToken": "eyJhbGciOiJIUzI1NiIs..."
-}
-```
-
-#### Refresh Tokens
+### تازه‌سازی توکن
 
 ```http
 POST /auth/refresh
 Content-Type: application/json
 
 {
-    "refreshToken": "eyJhbGciOiJIUzI1NiIs..."
+  "refreshToken": "<refresh_token>"
 }
 ```
 
-#### Revoke Tokens
+### لغو توکن‌های کاربر واردشده
+
+این مسیر شناسهٔ کاربر را از access token معتبر می‌گیرد و به `userId` ارسالی در بدنه اعتماد نمی‌کند.
 
 ```http
 POST /auth/revoke
 Authorization: Bearer <access_token>
 ```
 
-### Conversation Endpoints
+### گفتگوها
 
-All conversation endpoints require authentication via Bearer token.
-
-#### Create Conversation
+مسیرهای گفتگو به access token نیاز دارند.
 
 ```http
 POST /conversations
@@ -270,55 +220,41 @@ Authorization: Bearer <access_token>
 Content-Type: application/json
 
 {
-    "title": "Project Discussion",
-    "participantIds": ["user-id-1", "user-id-2"]
+  "title": "گفت‌وگوی پروژه",
+  "participantIds": ["<user-id-1>", "<user-id-2>"]
 }
 ```
-
-#### List Conversations
 
 ```http
 GET /conversations
 Authorization: Bearer <access_token>
 ```
 
-#### Get Conversation
-
 ```http
-GET /conversations/:id
+GET /conversations/<conversation-id>
 Authorization: Bearer <access_token>
 ```
 
-### Message Endpoints
-
-#### Send Message
+### پیام‌ها
 
 ```http
-POST /conversations/:id/messages
+POST /conversations/<conversation-id>/messages
 Authorization: Bearer <access_token>
 Content-Type: application/json
 
 {
-    "body": "Hello, world!"
+  "body": "سلام!"
 }
 ```
 
-#### List Messages
-
 ```http
-GET /conversations/:id/messages?limit=50&after=<message_id>
+GET /conversations/<conversation-id>/messages?limit=50
 Authorization: Bearer <access_token>
 ```
 
-### Health Checks
+### بررسی سلامت سرویس
 
-Each service exposes a health endpoint:
-
-```http
-GET /health
-```
-
-**Response**:
+هر سرویس مسیر `GET /health` دارد. پاسخ نمونه:
 
 ```json
 {
@@ -327,121 +263,98 @@ GET /health
 }
 ```
 
-## Development
-
-### Scripts
-
-| Command          | Description                            |
-| ---------------- | -------------------------------------- |
-| `pnpm dev`       | Start all services in development mode |
-| `pnpm build`     | Build all packages and services        |
-| `pnpm lint`      | Run ESLint on all packages             |
-| `pnpm format`    | Check code formatting with Prettier    |
-| `pnpm typecheck` | Run TypeScript type checking           |
-
-### Code Quality
-
-The project uses:
-
-- ESLint for code linting
-- Prettier for code formatting
-- TypeScript strict mode for type safety
-
-## ساختار پروژه و توضیح پوشه‌ها
-
-این پروژه یک **مونوریپو (Monorepo)** است که با pnpm workspace مدیریت می‌شود. هر سرویس در پوشهٔ خودش اجرا می‌شود و کدهای عمومی در `packages/common` قرار دارند.
+## ساختار پوشه‌ها
 
 ```text
 .
 ├── apps/
-│   └── web/                  # رابط کاربری وب با Next.js و TypeScript
+│   └── web/                  # رابط وب با Next.js و TypeScript
 ├── packages/
 │   └── common/               # کدها و ابزارهای مشترک سرویس‌ها
 ├── services/
-│   ├── gateway-service/      # درگاه عمومی API و واسط ارتباط با سرویس‌ها
+│   ├── gateway-service/      # درگاه API و واسط ارتباط با سرویس‌ها
 │   ├── auth-service/         # ثبت‌نام، ورود و مدیریت توکن‌ها
-│   ├── user-service/         # اطلاعات و جست‌وجوی کاربران
+│   ├── user-service/         # نمایه و جست‌وجوی کاربران
 │   └── chat-service/         # گفتگوها و پیام‌ها
-├── docker-compose.yml        # تنظیم و اجرای سرویس‌ها و زیرساخت با Docker
-├── pnpm-workspace.yaml       # تعریف بسته‌های عضو مونوریپو
-├── package.json              # فرمان‌های اصلی و وابستگی‌های سطح ریشه
-└── tsconfig*.json            # تنظیمات مشترک TypeScript
+├── docker-compose.yml        # تعریف سرویس‌ها و زیرساخت Docker
+├── pnpm-workspace.yaml       # تعریف بسته‌های عضو workspace
+├── package.json              # فرمان‌ها و وابستگی‌های سطح ریشه
+└── tsconfig*.json            # تنظیمات TypeScript
 ```
 
-### پوشهٔ `apps/web`
+### `apps/web`
 
-رابط کاربری سمت مرورگر است که با **Next.js App Router، React و TypeScript** ساخته شده است.
+- `app/`: مسیرهای Next.js؛ `page.tsx` صفحهٔ اصلی و `layout.tsx` پوسته و فرادادهٔ سراسری را تعریف می‌کند.
+- `app/globals.css`: رنگ‌ها، فونت‌ها، چیدمان و استایل واکنش‌گرا.
+- `components/`: اجزای رابط؛ `chat-app.tsx` صفحهٔ اصلی گفتگو را پیاده‌سازی می‌کند.
+- `next.config.ts`: تنظیمات Next.js و هدایت مسیرهای `/api` به درگاه.
+- `package.json`: فرمان‌های اجرا و build و وابستگی‌های رابط.
+- `tsconfig.json` و `next-env.d.ts`: پیکربندی و typeهای TypeScript مربوط به Next.js.
+- `.env.example`: نمونهٔ متغیر محیطی رابط.
 
-- `app/`: مسیرها و پوستهٔ اصلی Next.js؛ `page.tsx` صفحهٔ خانه و `layout.tsx` چیدمان و فرادادهٔ سراسری را تعریف می‌کند.
-- `app/globals.css`: رنگ‌ها، تایپوگرافی، چیدمان واکنش‌گرا و استایل‌های عمومی رابط.
-- `components/`: اجزای قابل استفاده در صفحات؛ `chat-app.tsx` محیط گفتگو، فهرست مکالمه‌ها و نوشتن پیام را پیاده‌سازی می‌کند.
-- `next.config.ts`: تنظیمات Next.js و rewrite مسیر `/api` به API gateway.
-- `package.json`: فرمان‌های توسعه و build و وابستگی‌های رابط کاربری.
-- `tsconfig.json` و `next-env.d.ts`: تنظیمات و typeهای TypeScript مخصوص Next.js.
-- `.env.example`: نمونهٔ متغیرهای لازم برای اتصال رابط به API.
+### `packages/common`
 
-### پوشهٔ `packages/common`
+در `src/` کدهای مشترک بین سرویس‌ها قرار دارند: خطاهای HTTP، نوع و نام رویدادها، middleware احراز هویت داخلی، اعتبارسنجی درخواست، خواندن متغیرهای محیطی و logger. این بسته از تکرار کد مشترک جلوگیری می‌کند.
 
-کتابخانهٔ مشترک TypeScript برای همهٔ سرویس‌ها است. در `src/` خطاهای HTTP، نوع و نام رویدادها، middleware احراز هویت داخلی، اعتبارسنجی درخواست، ابزارهای محیط اجرا و logger تعریف شده‌اند. هدف این پوشه جلوگیری از تکرار منطق مشترک در سرویس‌ها است.
+### `services/gateway-service`
 
-### پوشه‌های `services/*`
+درگاه ورودی کلاینت است. `routes/` مسیرها را ثبت می‌کند، `controllers/` درخواست HTTP را مدیریت می‌کند، `middleware/` احراز هویت را انجام می‌دهد، `services/` درخواست را به سرویس‌های داخلی می‌فرستد و `validation/` ورودی‌ها را بررسی می‌کند.
 
-هر پوشه در `services/` یک سرویس مستقل Node.js/Express است. ساختار داخلی ممکن است کمی فرق کند، اما معمولاً مسئولیت‌ها این‌گونه جدا شده‌اند:
+### `services/auth-service`
 
-- `src/config/`: خواندن و اعتبارسنجی متغیرهای محیطی.
-- `src/routes/`: تعریف مسیرهای HTTP و اتصال آن‌ها به middleware و controller.
-- `src/controllers/`: دریافت ورودی درخواست و ساخت پاسخ HTTP.
-- `src/services/`: منطق کسب‌وکار؛ جدا از جزئیات HTTP و ذخیره‌سازی.
-- `src/repositories/`: دسترسی به داده‌ها و عملیات پایگاه‌داده (در سرویس‌هایی که این لایه را دارند).
-- `src/models/` یا `src/db/`: مدل‌ها و اتصال به پایگاه‌داده (بسته به سرویس).
-- `src/middleware/`: احراز هویت، اعتبارسنجی یا مدیریت خطا.
-- `src/validation/`: schemaهای Zod برای ورودی‌ها (در سرویس‌هایی که این پوشه را دارند).
-- `src/types/`: typeها و قراردادهای دادهٔ مخصوص سرویس.
-- `src/utils/`: توابع کمکی، مانند ساخت توکن یا تنظیم logger.
-- `Dockerfile`: ساخت image اجرایی همان سرویس.
+منطق ثبت‌نام، ورود و توکن‌ها در `services/` قرار دارد. `models/` مدل‌های Sequelize را تعریف می‌کند، `db/` اتصال پایگاه‌داده را نگه می‌دارد، `messaging/` رویدادهای RabbitMQ را منتشر می‌کند و `utils/` ابزارهایی مانند توابع توکن را شامل می‌شود.
 
-#### `services/gateway-service`
+### `services/user-service`
 
-درگاه ورودی کلاینت است. مسیرهای عمومی را ثبت می‌کند، JWT را بررسی می‌کند و درخواست‌ها را از طریق proxy به auth، user و chat می‌فرستد. پوشه‌های مهم آن `controllers/`، `routes/`، `middleware/require-auth.ts`، `services/*-proxy.service.ts` و `validation/` هستند.
+مدیریت نمایهٔ کاربران در این سرویس انجام می‌شود. `repositories/` عملیات داده را نگه می‌دارد، `services/` منطق کاربر را پیاده می‌کند، `messaging/` رویدادهای احراز هویت را دریافت یا منتشر می‌کند و `db/` اتصال PostgreSQL را فراهم می‌کند.
 
-#### `services/auth-service`
+### `services/chat-service`
 
-مسئول ثبت‌نام، ورود، هش‌کردن رمز و صدور/چرخش/لغو توکن‌ها است. از MySQL و Sequelize برای اعتبارنامه‌ها و refresh tokenها استفاده می‌کند و رویداد ثبت کاربر را به RabbitMQ می‌فرستد. `models/` مدل داده، `services/auth.service.ts` منطق احراز هویت و `utils/token.ts` عملیات توکن را نگه می‌دارند.
+منطق گفتگو و پیام در این سرویس است. `repositories/` دسترسی به MongoDB، `services/` منطق گفتگو و پیام، `cache/` cache گفتگوها، `clients/` اتصال MongoDB و Redis و `messaging/` مصرف رویدادهای RabbitMQ را شامل می‌شوند.
 
-#### `services/user-service`
+### پوشه‌های رایج داخل سرویس‌ها
 
-پروفایل و جست‌وجوی کاربران را مدیریت می‌کند و با PostgreSQL/Sequelize کار می‌کند. مصرف‌کنندهٔ RabbitMQ در `messaging/` رویداد ثبت‌نام auth را دریافت می‌کند تا اطلاعات کاربر را همگام کند. منطق خواندن/نوشتن در `repositories/` و `services/` جدا شده است.
-
-#### `services/chat-service`
-
-گفتگوها و پیام‌ها را مدیریت می‌کند. MongoDB برای داده‌های گفتگو/پیام و Redis برای cache استفاده می‌شود. `repositories/` دسترسی به داده، `services/` منطق گفتگو و پیام، `cache/` cache و `clients/` اتصال به MongoDB/Redis را شامل می‌شوند. این سرویس همچنین هویت تأییدشدهٔ ارسال‌شده از gateway را بررسی می‌کند.
+- `src/config/`: خواندن و اعتبارسنجی تنظیمات محیطی.
+- `src/routes/`: تعریف مسیرهای HTTP.
+- `src/controllers/`: تبدیل درخواست HTTP به فراخوانی منطق برنامه و پاسخ مناسب.
+- `src/services/`: منطق اصلی برنامه.
+- `src/repositories/`: خواندن و نوشتن داده‌ها.
+- `src/models/` و `src/db/`: مدل‌ها و اتصال پایگاه‌داده.
+- `src/middleware/`: کدهای میان‌افزار مانند احراز هویت و مدیریت خطا.
+- `src/validation/`: schemaهای اعتبارسنجی ورودی.
+- `src/types/`: نوع‌های داده و قراردادهای TypeScript.
+- `src/utils/`: توابع کمکی و ابزارهای مشترک همان سرویس.
+- `Dockerfile`: دستور ساخت image همان سرویس.
 
 ### فایل‌های ریشه
 
-- `.env.example`: نمونهٔ تنظیمات محلی و Docker؛ مقادیر محرمانهٔ واقعی را در Git قرار ندهید.
-- `docker-compose.yml`: تعریف پایگاه‌داده‌ها، Redis، RabbitMQ و سرویس‌های برنامه.
-- `pnpm-lock.yaml`: نسخه‌های دقیق وابستگی‌های نصب‌شده برای نصب تکرارپذیر.
-- `tsconfig.base.json` و `tsconfig.json`: تنظیمات و ارجاع پروژه‌های TypeScript.
-- `request.http`: نمونه درخواست‌های HTTP برای آزمایش دستی API.
-- `README.md`: راهنمای اجرا، پیکربندی و API پروژه.
+- `.env.example`: نمونهٔ تنظیمات؛ رمزهای واقعی را در این فایل ننویسید.
+- `docker-compose.yml`: تعریف پایگاه‌داده‌ها، صف پیام و سرویس‌های برنامه.
+- `pnpm-lock.yaml`: نسخه‌های دقیق وابستگی‌ها برای نصب یکسان.
+- `pnpm-workspace.yaml`: فهرست پوشه‌های عضو workspace.
+- `tsconfig.base.json` و `tsconfig.json`: تنظیمات اصلی TypeScript.
+- `request.http`: نمونه درخواست‌های HTTP برای آزمایش دستی.
+- `README.md`: راهنمای همین پروژه.
 
-### اجرای رابط کاربری
+## فرمان‌های توسعه
 
-```bash
-corepack pnpm install
-corepack pnpm web
-```
+| فرمان | کاربرد |
+| --- | --- |
+| `corepack pnpm install` | نصب وابستگی‌های همهٔ بسته‌ها |
+| `corepack pnpm web` | اجرای رابط Next.js در حالت توسعه |
+| `corepack pnpm build:web` | ساخت نسخهٔ تولید رابط وب |
+| `corepack pnpm dev` | اجرای سرویس‌های دارای فرمان توسعه |
+| `corepack pnpm build` | ساخت بسته‌ها و سرویس‌ها |
+| `corepack pnpm lint` | اجرای بررسی کد برای بسته‌هایی که lint دارند |
+| `corepack pnpm format` | بررسی قالب‌بندی برای بسته‌هایی که format دارند |
 
-رابط به‌صورت پیش‌فرض روی `http://localhost:3000` بالا می‌آید و درخواست‌های `/api` را به gateway روی پورت ۴۰۰۰ می‌فرستد. برای مقصد دیگر، `API_INTERNAL_URL` را در محیط Next.js تنظیم کنید. رابط در حالت نمایشی از مکالمه‌های نمونه استفاده می‌کند؛ برای همگام‌سازی API، access token را با کلید `chatapp_access_token` در `localStorage` قرار دهید.
+## مشارکت
 
-## Contributing
+۱. مخزن را fork کنید.
+۲. برای تغییر خود یک شاخه بسازید: `git checkout -b feature/my-change`
+۳. تغییرات را ثبت کنید: `git commit -m "شرح تغییر"`
+۴. شاخه را push کنید و درخواست ادغام باز کنید.
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+## مجوز
 
-## License
-
-This project is licensed under the ISC License.
+این پروژه تحت مجوز ISC منتشر شده است. متن کامل مجوز در صورت وجود در فایل `LICENSE` قرار می‌گیرد.
