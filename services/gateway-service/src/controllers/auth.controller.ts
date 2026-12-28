@@ -1,5 +1,5 @@
 import { authProxyService } from '@/services/auth-proxy.service';
-import { loginSchema, refreshSchema, registerSchema, revokeSchema } from '@/validation/auth.schema';
+import { loginSchema, refreshSchema, registerSchema } from '@/validation/auth.schema';
 import { AsyncHandler } from '@chatapp/common';
 
 export const registerUser: AsyncHandler = async (req, res, next) => {
@@ -34,7 +34,7 @@ export const refreshTokens: AsyncHandler = async (req, res, next) => {
 
 export const revokeTokens: AsyncHandler = async (req, res, next) => {
   try {
-    const payload = revokeSchema.parse(req.body);
+    const payload = { userId: req.user?.id };
     await authProxyService.revoke(payload);
     res.status(204).send();
   } catch (error) {

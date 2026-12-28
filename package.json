@@ -4,6 +4,8 @@
   "private": true,
   "description": "",
   "scripts": {
+    "web": "pnpm --filter @chatapp/web dev",
+    "build:web": "pnpm --filter @chatapp/web build",
     "build": "pnpm -r --workspace-root=false run build",
     "dev": "pnpm -r --workspace-root=false run dev",
     "lint": "pnpm -r --workspace-root=false run lint",
