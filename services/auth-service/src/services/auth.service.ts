@@ -25,12 +25,9 @@ export const register = async (input: RegisterInput): Promise<AuthResponse> => {
     throw new HttpError(409, 'User with this email already exists');
   }
 
-  const transaction = await sequelize.transaction();
-  let user: UserCredentials;
-  let refreshTokenRecord: RefreshToken;
-  try {
+  const { user, refreshTokenRecord } = await sequelize.transaction(async (transaction) => {
     const passwordHash = await hashPassword(input.password);
-    user = await UserCredentials.create(
+    const user = await UserCredentials.create(
       {
         email: input.email,
         displayName: input.displayName,
@@ -39,14 +36,9 @@ export const register = async (input: RegisterInput): Promise<AuthResponse> => {
       { transaction },
     );
 
-    refreshTokenRecord = await createRefreshToken(user.id, transaction);
-    await transaction.commit();
-  } catch (error) {
-    if (!transaction.finished) {
-      await transaction.rollback();
-    }
-    throw error;
-  }
+    const refreshTokenRecord = await createRefreshToken(user.id, transaction);
+    return { user, refreshTokenRecord };
+  });
 
   const userData = {
     id: user.id,
